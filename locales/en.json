@@ -18,5 +18,9 @@
     "verified": "Verified",
     "view": "View",
     "uuid": "UUID",
-    "method": "Install Method"
+    "method": "Install Method",
+    "tooltips": {
+        "profiles": "Installed profile name and client count.",
+        "payloads": "Profile payload name and client count."
+    }
 }
