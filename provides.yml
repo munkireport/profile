@@ -1,4 +1,3 @@
-icon: fa-sliders
 client_tabs:
     profile-tab:
         view: profile_tab

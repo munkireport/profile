@@ -1,16 +1,6 @@
 <div id="profile-tab"></div>
 
-<div id="lister" style="font-size: large; float: right;">
-    <a href="/show/listing/profile/profile" title="List">
-        <i class="btn btn-default tab-btn fa fa-list-alt"></i>
-    </a>
-</div>
-<div id="report_btn" style="font-size: large; float: right;">
-    <a href="/show/report/profile/profile" title="Report">
-        <i class="btn btn-default tab-btn fa fa-bar-chart-o"></i>
-    </a>
-</div>
-<h2><i class="fa fa-sliders"></i> <span data-i18n="profile.profile"></span></h2>
+<h2 data-i18n="profile.profile"></h2>
 <div id="profile-msg" data-i18n="listing.loading" class="col-lg-12 text-center"></div>
 
 <div id="profile-table-view" class="row hide" style="padding-left: 15px; padding-right: 15px;">

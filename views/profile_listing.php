@@ -3,7 +3,7 @@
 <div class="container">
     <div class="row">
         <div class="col-lg-12">
-            <h3><i class="fa fa-sliders"></i> <span data-i18n="profile.profile"></span> <span id="total-count" class='label label-primary'>…</span></h3>
+            <h3><span data-i18n="profile.report"></span> <span id="total-count" class='label label-primary'>…</span></h3>
             <table class="table table-striped table-condensed table-bordered">
                 <thead>
                     <tr>

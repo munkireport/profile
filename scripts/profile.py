@@ -2,7 +2,6 @@
 """
 Extracts information about the profiles from system profiler
 
-Version: 1.1 - Stable cache row order for hash check (no fields dropped)
 """
 
 import subprocess
