@@ -60,10 +60,6 @@ class Profile_controller extends Module_controller
         $profile_uuid = preg_replace("/[^A-Za-z0-9_\-.]/", '', $profile_uuid);
         $payload_name = preg_replace("/[^A-Za-z0-9_\-.]/", '', $payload_name);
 
-        if (! $this->authorized()) {
-            http_response_code(403);
-            die('Not authorized');
-        }
 
         $sql = "SELECT payload_data
                         FROM profile
