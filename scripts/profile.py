@@ -1,6 +1,7 @@
 #!/usr/local/munkireport/munkireport-python3
 """
 Extracts information about the profiles from system profiler
+
 """
 
 import subprocess
@@ -12,19 +13,36 @@ import json
 from datetime import datetime, timedelta, tzinfo
 from Foundation import CFPreferencesCopyAppValue
 
+def canonical_record(row):
+    """Preserve every key/value; emit keys in sorted order for stable XML."""
+    return {k: row[k] for k in sorted(row.keys())}
+
+def stable_sort_profiles(rows):
+    """Same records, deterministic order. profiles -P list order is unstable."""
+    return sorted(
+        (canonical_record(row) for row in rows),
+        key=lambda row: (
+            row.get('profile_uuid') or '',
+            row.get('payload_name') or '',
+            row.get('payload_display') or '',
+            row.get('user') or '',
+            row.get('profile_id') or '',
+        ),
+    )
+
 def get_profiles_data(cachedir):
 
-    cmd = ['/usr/bin/profiles', '-P', '-o', cachedir+'profile_temp.plist']
+    cmd = ['/usr/bin/profiles', '-P', '-o', os.path.join(cachedir, 'profile_temp.plist')]
     proc = subprocess.Popen(cmd, shell=False, bufsize=-1,
                             stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     (output, unused_error) = proc.communicate()
 
     try:
-        profile_plist = plistlib.readPlist(cachedir+'profile_temp.plist')
-    except AttributeError as e:
-        with open(cachedir+'profile_temp.plist', 'rb') as fp:
+        with open(os.path.join(cachedir, 'profile_temp.plist'), 'rb') as fp:
             profile_plist = plistlib.load(fp)
+    except Exception:
+        profile_plist = {}
 
     profile_data = []
 
@@ -70,12 +88,32 @@ def get_profiles_data(cachedir):
                 elif item == 'ProfileIdentifier':
                     profile['profile_id'] = inner_user[item]
                 elif item == 'ProfileInstallDate':
-                    installed = str(inner_user[item])
-                    date_str, tz = installed[:-5], installed[-5:]
-                    dt_utc = datetime.strptime(date_str.strip(), "%Y-%m-%d %H:%M:%S")
-                    dt = dt_utc.replace(tzinfo=FixedOffset(tz))
-                    utc_naive = dt.replace(tzinfo=None) - dt.utcoffset()
-                    profile['profile_install_date'] = str(int((utc_naive - datetime(1970, 1, 1)).total_seconds()))
+                    try:
+                        installed = str(inner_user[item])
+                        date_str, tz = installed[:-5], installed[-5:]
+                        date_str = date_str.strip()
+                        
+                        # Handle AM/PM format if present
+                        if " AM" in date_str or " PM" in date_str:
+                            # Parse with AM/PM format
+                            try:
+                                dt_utc = datetime.strptime(date_str, "%Y-%m-%d %I:%M:%S %p")
+                            except:
+                                # Try without seconds
+                                dt_utc = datetime.strptime(date_str, "%Y-%m-%d %I:%M %p")
+                        else:
+                            # Parse 24-hour format
+                            try:
+                                dt_utc = datetime.strptime(date_str, "%Y-%m-%d %H:%M:%S")
+                            except:
+                                # Try without seconds
+                                dt_utc = datetime.strptime(date_str, "%Y-%m-%d %H:%M")
+                        dt = dt_utc.replace(tzinfo=FixedOffset(tz))
+                        utc_naive = dt.replace(tzinfo=None) - dt.utcoffset()
+                        profile['profile_install_date'] = str(int((utc_naive - datetime(1970, 1, 1)).total_seconds()))
+                    except Exception as e:
+                        # If date parsing fails, skip this field
+                        pass
 
             # Process profile payload items
             if 'ProfileItems' in inner_user:
@@ -137,10 +175,11 @@ def get_profiles_data(cachedir):
                 (output, unused_error) = proc.communicate()
                 output = output.decode("utf-8", errors="ignore").replace('MCXSettings:', '').rstrip().lstrip().encode()
                 try:
-                    localProfilePlist = plistlib.readPlistFromString(output)
-                except AttributeError as e:
+
                     localProfilePlist = plistlib.loads(output)
-                isValidLocalMCX = True
+                    isValidLocalMCX = True
+                except:
+                    isValidLocalMCX = False
             except:
                 isValidLocalMCX = False
 
@@ -212,24 +251,22 @@ def main():
         exit(0)
 
     # Set cache directory
-    cachedir = '%s/cache' % os.path.dirname(os.path.realpath(__file__))
+    cachedir = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'cache') + os.sep
 
     # Get results
-    info = get_profiles_data(cachedir)
+    info = stable_sort_profiles(get_profiles_data(cachedir))
 
     # Remove temporary plist
     try:
-        os.remove(cachedir+'profile_temp.plist')
+        os.remove(os.path.join(cachedir, 'profile_temp.plist'))
     except:
         pass
 
     # Write profile results to cache file
+
     output_plist = os.path.join(cachedir, 'profile.plist')
-    try:
-        plistlib.writePlist(info, output_plist)
-    except:
-        with open(output_plist, 'wb') as fp:
-            plistlib.dump(info, fp, fmt=plistlib.FMT_XML)
+    with open(output_plist, 'wb') as fp:
+        plistlib.dump(info, fp, fmt=plistlib.FMT_XML)
     # print(info)
 
 if __name__ == "__main__":

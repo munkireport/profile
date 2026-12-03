@@ -1,4 +1,5 @@
 <div id="profile-tab"></div>
+
 <h2 data-i18n="profile.profile"></h2>
 <div id="profile-msg" data-i18n="listing.loading" class="col-lg-12 text-center"></div>
 
@@ -73,12 +74,19 @@
                         (payload_display = payload_display == 'No Payload Display Name' ? i18n.t('') : payload_display)
                         $('td:eq(5)', nRow).text(payload_display)
 
-                        // View payload data button
+                        // View payload data button - use event binding instead of inline onclick for CSP compliance
                         var profile_name=$('td:eq(0)', nRow).text();
                         var profile_uuid=$('td:eq(2)', nRow).text();
                         var payload_type=$('td:eq(5)', nRow).text();
                         var sn=$('td:eq(7)', nRow).text();
-                        $('td:eq(7)', nRow).html('<button onclick="view_payload_data(\''+sn+'\',\''+profile_uuid+'\',\''+payload_type+'\',\''+profile_name+'\')" class="btn btn-info btn-xs" style="min-width: 100px;" >'+i18n.t('profile.view')+'</button>')
+                        var $btn = $('<button>')
+                            .addClass('btn btn-info btn-xs')
+                            .css('min-width', '100px')
+                            .text(i18n.t('profile.view'))
+                            .on('click', function() {
+                                view_payload_data(sn, profile_uuid, payload_type, profile_name);
+                            });
+                        $('td:eq(7)', nRow).empty().append($btn);
 
 //                        // profile_removal_allowed
 //                        var removal_allowed=$('td:eq(7)', nRow).text();
@@ -120,10 +128,14 @@
             $('#myModal .modal-dialog').addClass('modal-lg');
             $('#myModal .modal-title')
                 .empty()
-                .append(profile_name+' - '+payload_type)
+                .text(profile_name + ' - ' + payload_type);  // Use .text() to prevent XSS
+            // Escape HTML then replace newlines with <br>
+            var tempDiv = document.createElement('div');
+            tempDiv.textContent = data;
+            var escapedData = tempDiv.innerHTML.replace(/\n/g, '<br>');
             $('#myModal .modal-body')
                 .empty()
-                .append(data.replace(/\n/g, '<br>'));
+                .html('<div style="white-space: pre-wrap">' + escapedData + '</div>');
 
             $('#myModal button.ok').text(i18n.t("dialog.close"));
 
