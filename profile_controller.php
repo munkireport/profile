@@ -62,25 +62,30 @@ class Profile_controller extends Module_controller
 
         $sql = "SELECT payload_data
                         FROM profile 
-                        WHERE serial_number = '$serial_number' AND profile_uuid = '$profile_uuid' AND payload_name = '$payload_name'
+                        LEFT JOIN reportdata USING (serial_number)
+                        ".get_machine_group_filter()."
+                        AND serial_number = ? AND profile_uuid = ? AND payload_name = ?
                         LIMIT 1;";
 
         $queryobj = new Profile_model;
-        $returned_data = $queryobj->query($sql);
+        $returned_data = $queryobj->query($sql, [$serial_number, $profile_uuid, $payload_name]);
 
         // Check if we have data
         if (array_key_exists(0,$returned_data)){
-            $json_string = $queryobj->query($sql)[0]->payload_data;
+            $json_string = $returned_data[0]->payload_data;
         } else{
             $json_string = "No Payload Data";
         }
 
         # Try to make it prettier
-        $json_string = str_replace('\n', '<br />', $json_string);
-        $json_string = str_replace('\t', '     ', $json_string);
         $json_string = str_replace(array('\\"', '"{', '}"','\''), '', $json_string);
         $json_string = str_replace('{}', 'No Payload Data', $json_string);
         $json_string = str_replace('null', 'No Payload Data', $json_string);
+
+        // Payload data is client supplied -> encode it before adding markup
+        $json_string = htmlspecialchars($json_string, ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8');
+        $json_string = str_replace('\n', '<br />', $json_string);
+        $json_string = str_replace('\t', '     ', $json_string);
         echo '<div style="white-space: pre-wrap">'. $json_string.'</div>';
     }
 
